@@ -9,8 +9,9 @@ questions twice. No external memory-as-a-service: your memories live in your dat
 > Status: pre-1.0. Implemented and tested: recall with prompt injection, automatic
 > extraction and consolidation, idempotent observation, recency/importance-aware recall,
 > forgetting, canonical memory kinds, persistence policy filtering/redaction, typed recall
-> filters, Rails integration, pgvector storage, and RubyLLM adapters. The public API may
-> still change before 1.0.
+> filters, Rails integration, pgvector storage, and RubyLLM adapters. 0.9.x is in
+> maintenance: it gets security, compatibility, and correctness fixes, and no new features
+> are planned.
 
 ## Why
 
@@ -66,7 +67,7 @@ chat.ask("Why am I being rate limited?")
 
 ## API stability and migration posture
 
-Engram is intentionally marked pre-1.0; default behavior is to prioritize safety and compatibility, while still allowing occasional focused API additions.
+Engram is intentionally marked pre-1.0; default behavior is to prioritize safety and compatibility. No API additions are planned while 0.9.x is in maintenance.
 
 ### Current public surface
 
@@ -89,7 +90,7 @@ explicitly version-gated:
 
 ### 1.0 pre-freeze checklist
 
-Before the 1.0 release marker, freeze the public API by:
+If development resumes toward 1.0, first freeze the public API by:
 
 1. Finalizing configuration and initializer keys in docs and examples.
 2. Writing upgrade notes for any remaining behavior-shifting defaults.
@@ -314,6 +315,22 @@ end
 
 `ask` forwards request options and the streaming block to RubyLLM and returns its final
 response. `with_memory` captures memory defaults when the wrapper is created.
+
+`say`, `ask_later`, and `queue` add memories the same way when the installed RubyLLM has them.
+A few things to know:
+
+- Only text messages get memories. Attachments without text and structured messages such as
+  `RubyLLM::Content` or MCP prompts are handed to RubyLLM as they are, and so are messages
+  added with `add_message` or `messages=`. A blank message without attachments raises
+  `ArgumentError`.
+- `ask_later` and `queue` recall memories when you call them, not when the model runs.
+- The sent message, including the memory block, stays in the chat history. If you persist
+  chats, forgetting a memory does not remove it from messages already saved.
+- For a `RubyLLM::Agent`, wrap `agent.chat`. Chained configuration on a wrapped agent returns
+  the agent's own chat, which has no memory.
+
+CI sends text through these four methods on real RubyLLM 1.x and 2.x releases with a stubbed
+provider.
 
 ## Automatic memory
 
@@ -686,8 +703,10 @@ It only removes rows in the memory store. Before running it for an erasure reque
    finish or remove them. Otherwise they can write new memories during or after the erasure.
 2. Run `forget_all`. Memories added while it runs may or may not be deleted, so check
    `memory.all` afterwards.
-3. Delete conversation transcripts and other source data your app keeps; Engram does not
-   store them. Processed-turn markers in the cache expire on their own and hold no content.
+3. Delete conversation transcripts and other source data your app keeps, including messages
+   still waiting in a RubyLLM queue; Engram does not store them. Messages sent through
+   `with_memory` contain the memories recalled for them. Processed-turn markers in the cache
+   expire on their own and hold no content.
 
 To export, iterate in batches and write the fields you need:
 
@@ -889,7 +908,7 @@ bundle exec rake eval:real
 
 # Optional model overrides; keep embedding dimensions aligned with your database schema.
 ENGRAM_EMBED_MODEL=text-embedding-3-small \
-ENGRAM_COMPLETION_MODEL=gpt-4o-mini \
+ENGRAM_COMPLETION_MODEL=gpt-5.4-mini \
 bundle exec rake eval:real
 ```
 
@@ -941,7 +960,10 @@ gem unpack engram-*.gem --target /tmp/engram-package-check
 - v0.7 (done): recall thresholds, injection limits, scoped deletion, and RubyLLM streaming fixes.
 - v0.8 (done): explicit memory expiry, Rails upgrade migration, and scoped cleanup with dry runs.
 - v0.9 (done): memory correction, paged listing and batched iteration, and scope erasure.
-- later: additional storage backends and larger real-provider eval benchmarks.
+
+No new features are planned. 0.9.x gets security, compatibility, and correctness fixes; please
+[open an issue](https://github.com/kholdrex/engram/issues) if you hit one, or if something
+missing stops you from using Engram in your app.
 
 ## License
 

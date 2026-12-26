@@ -5,6 +5,24 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.9.1] - 2026-12-27
+
+### Fixed
+
+- `Engram.with_memory` chats now add memories to text sent with `say`, `ask_later`, and `queue`.
+  These calls went straight to RubyLLM, so the message was sent without memories and without an
+  error.
+- `ask(with: file)` without text is passed to RubyLLM instead of raising `ArgumentError`.
+- `ask` passes `RubyLLM::Content` and MCP prompts through instead of converting them to strings.
+
+### Changed
+
+- The chat wrapper adds memories only to strings. `ask` used to call `to_s` on any other object;
+  call it yourself if you pass one.
+- `say`, `ask_later`, and `queue` on a wrapped chat reject a blank message without attachments, as
+  `ask` already did.
+- 0.9.x is in maintenance: security, compatibility, and correctness fixes only.
+
 ## [0.9.0] - 2026-10-12
 
 ### Added
